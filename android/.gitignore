@@ -1,8 +1,10 @@
-gradle-wrapper.jar
+# Keep the Gradle wrapper in the repository so CI and fresh clones can build
+# without regenerating it.
+# gradle-wrapper.jar
 /.gradle
 /captures/
-/gradlew
-/gradlew.bat
+# /gradlew
+# /gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/
