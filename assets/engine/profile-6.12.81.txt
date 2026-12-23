@@ -1,0 +1,36 @@
+# iQOO 15 (PD2505) 6.12.81-android16-6-gc3e244f20fca-abogki576505657-4k
+# link base = 0xffffffc080000000 (4K pages, VA_BITS=39, MODULES_VSIZE=2G)
+release=6.12.81-android16-6-gc3e244f20fca-abogki576505657-4k
+token=gc3e244f20fca
+trace_event_reg=0xffffffc0805ecf9c
+global_trace=0xffffffc082714790
+named_triggers=0xffffffc0827168d8
+trigger_hist_cmd=0xffffffc082716df0
+init_task=0xffffffc08266c100
+ok_to_free_tracepoints=0xffffffc0828e699c
+selinux_state=0xffffffc08290d6c8
+
+# vivo gates
+__tracepoint_sys_exit=0xffffffc08281c880
+__tracepoint_sys_exit.funcs=0xffffffc08281c8c8
+module_notify_list=0xffffffc082707fd8
+module_notify_list.head=0xffffffc082708018
+hooks_defend.PHLE=.data+0x308
+kprobe_table=0xffffffc0828e6728
+load_module=0xffffffc08057c4e4
+
+# BTF offsets used by the payload (bootimg-package/btf.bin)
+task.real_cred=0x8f8
+task.cred=0x900
+task.tasks=0x638
+task.pid=0x708
+cred.usage=0x0 uid=0x8 euid=0x18 fsuid=0x20
+cred.cap_inheritable=0x30 cap_permitted=0x38 cap_effective=0x40 cap_bset=0x48 cap_ambient=0x50
+cred.security=0x80 user=0x88 user_ns=0x90 ucounts=0x98 group_info=0xa0
+hist_trigger_data.size=0x7e8 event_file=0xe0 field_var_hists=0x3d8 n_field_var_hists=0x5d8
+field_var_hist={hist_data,cmd}   # vulnerable: fix in 6.12.115 changes it to {file,cmd}
+
+# KASLR stacktrace anchors
+__traceiter_rss_stat=0xffffffc08024abf8 (ret +0x54 = 0xffffffc08024ac4c)
+mm_trace_rss_stat=0xffffffc0800ae884 (ret +0x64 = 0xffffffc0800ae8e8)
+trace_event_raw_event_rss_stat=0xffffffc0806e0328
