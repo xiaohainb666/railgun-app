@@ -4,6 +4,15 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "assets/**"
+      - "android/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "analysis_options.yaml"
+      - ".github/workflows/build.yml"
   workflow_dispatch:
 
 permissions:
