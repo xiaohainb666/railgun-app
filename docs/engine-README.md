@@ -10,7 +10,7 @@
 | 文件 | 用途 |
 |---|---|
 | `railgun` | 静态 aarch64 引擎（原 `cve99235`，现已改名；musl，无动态依赖） |
-| `ksud` | 从你给的 SukiSU Nova APK 中取出的管理器 ksud |
+| `ksud_from_manager.sh` | 从已安装管理器的 `lib/arm64/` 目录中选最大的 `.so` 复制为 `ksud`，不依赖固定库名 |
 | `ksud_bind` | 在私有 mount namespace 中把合成 `/proc/kallsyms` 和可写 `kptr_restrict` 绑定后执行 ksud |
 | `System.map` | 本机 vmlinux 链接符号表，`ksud_bind` 用 `System.map + slide` 生成运行时 kallsyms |
 | `chain.sh` | 在引擎的 root 窗口内执行 `ksud late-load`；模块加载成功后立即判成功，不再等待 su |
@@ -76,7 +76,7 @@
 
 1. 管理器 APK（若尚未安装）：从原始 `bootimg-package.tar.gz` 的
    `bootimg-package/extras/SukiSU_Nova_v3.0.0-r1_35192-arm64-v8a-release.apk` 安装；
-   当前设备已安装，本包也已附带提取出的 `ksud`，通常可跳过。
+   当前设备已安装即可。`ksud` 不再随包附带，运行时由 `ksud_from_manager.sh` 从管理器获取。
 2. **重启一次**，等系统稳定（1–2 分钟）。不要在已经有 `cc_99235` 残留 trigger 的
    boot 上重试。
 3. 以 **shell（uid 2000）** 身份（Shizuku 终端或 `adb shell`）执行：
@@ -85,7 +85,6 @@
    mkdir -p /data/local/tmp/ek99235
    cp /sdcard/Download/DSH-Go/ek99235-pd2505/* /data/local/tmp/ek99235/
    chmod 755 /data/local/tmp/ek99235/railgun \
-              /data/local/tmp/ek99235/ksud \
               /data/local/tmp/ek99235/ksud_bind \
               /data/local/tmp/ek99235/*.sh
    sh /data/local/tmp/ek99235/check_uhid.sh
@@ -161,7 +160,7 @@
 - KASLR 泄漏成功（第一次实测 `slide=0x1f1ee00000`）。
 - 99235 写链（含 `vr`/PHLE/NHLE 和 `load_module` kprobe handler）全部一次命中：`root uid=0`，
   `kprobe module_sect_read` 成功读到 `hooks_defend .data`。
-- 管理器 late-load 第一次失败：附带的 ksud v3.0.0 `ksuinit` 报
+- 管理器 late-load 第一次失败：管理器提供的 ksud v3.0.0 `ksuinit` 报
   `Cannot parse kallsyms: EPERM`，原因是 `kptr_restrict=2` 与 sysctl 写受限。
   增加 `System.map` + `ksud_bind` 后，第二次运行已经能解析符号并真正调用
   `init_module`。

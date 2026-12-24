@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-${{ github.ref }}
@@ -116,3 +116,27 @@ jobs:
       - name: Remove signing material
         if: always()
         run: rm -f android/key.properties android/key/railgun-release.jks
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v ver="${GITHUB_REF_NAME#v}" '
+            index($0, "## [" ver "]") == 1 { found=1; next }
+            found && index($0, "## [") == 1 { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            printf 'Railgun %s\n' "$GITHUB_REF_NAME" > release-notes.md
+          fi
+          sha=$(sha256sum build/app/outputs/flutter-apk/app-release.apk | awk '{print $1}')
+          {
+            echo
+            echo "- 构建提交：\`${GITHUB_SHA:0:8}\`"
+            echo "- APK SHA256：\`$sha\`"
+          } >> release-notes.md
+          gh release create "$GITHUB_REF_NAME" \
+            "build/app/outputs/flutter-apk/app-release.apk#railgun-${GITHUB_REF_NAME#v}-arm64.apk" \
+            --title "Railgun ${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md

@@ -8,7 +8,7 @@ MGR=${MGR:-com.sukisu.nova}
 KMI=${KMI:-android16-6.12}
 
 rm -f "$D/run.log" "$D/chain.log" "$D/DONE"
-chmod 755 "$D/railgun" "$D/chain.sh" 2>/dev/null
+chmod 755 "$D/railgun" "$D/chain.sh" "$D/ksud_from_manager.sh" 2>/dev/null
 [ -x "$D/ksud" ] && chmod 755 "$D/ksud"
 
 CMD="D=$D MGR=$MGR KMI=$KMI sh $D/chain.sh"

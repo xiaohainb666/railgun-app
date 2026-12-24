@@ -15,27 +15,21 @@ say "=== chain $(date) uid=$(id -u 2>/dev/null) ==="
 say "enforce=$(cat /sys/fs/selinux/enforce 2>/dev/null)"
 say "modules_before=$(grep -c '^kernelsu ' /proc/modules 2>/dev/null)"
 
-# The bundled ksud is the one taken from the attached SukiSU Nova APK. If it
-# is missing, fall back to the installed manager's native lib.
-if [ ! -x "$KS" ]; then
-    APK=$(pm path "$MGR" 2>/dev/null | sed -n 's/^package://p' | head -1)
-    say "apk=$APK"
-    if [ -n "$APK" ]; then
-        LIB="$(dirname "$APK")/lib/arm64/librellrckzlc.so"
-        if [ -f "$LIB" ]; then
-            cp -f "$LIB" "$KS" && chmod 755 "$KS"
-        else
-            for e in lib/arm64-v8a/librellrckzlc.so lib/arm64-v8a/libksud.so; do
-                if unzip -p "$APK" "$e" > "$KS" 2>/dev/null && [ -s "$KS" ]; then
-                    chmod 755 "$KS"
-                    break
-                fi
-            done
-        fi
-    fi
+# ksud is not bundled. Always resolve it from the installed manager's
+# lib/arm64 directory; manager builds can rename the native library.
+KSUD_HELPER="$D/ksud_from_manager.sh"
+if [ ! -f "$KSUD_HELPER" ]; then
+    say "ERR missing $KSUD_HELPER"
+    echo fail > "$D/DONE"
+    exit 11
+fi
+if ! sh "$KSUD_HELPER" "$MGR" "$KS"; then
+    say "ERR no ksud from manager $MGR (install the manager, then retry after reboot)"
+    echo fail > "$D/DONE"
+    exit 11
 fi
 if [ ! -x "$KS" ]; then
-    say "ERR no ksud (install the SukiSU Nova APK, then retry after reboot)"
+    say "ERR ksud was not created at $KS"
     echo fail > "$D/DONE"
     exit 11
 fi

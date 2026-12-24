@@ -4,7 +4,7 @@ Railgun 是一个面向 **vivo PD2505 / iQOO 15、Android 17、内核 `6.12.81-a
 
 - 包名：`com.railgun`
 - 应用名：`Railgun`
-- 版本：`1.0.0+1`
+- 版本：`1.0.1+2`
 - 图标：由用户提供的图片生成（48–192 px mipmap）
 - 平台：Android 7.0+，仅打包 `arm64-v8a`（目标设备）
 - 正式版签名：独立 release 密钥，证书 SHA-256 `d9bd…426b`（完整值见下文「签名」）
@@ -19,7 +19,8 @@ Railgun 是一个面向 **vivo PD2505 / iQOO 15、Android 17、内核 `6.12.81-a
 - **设备信息**：运行时读取内核版本、型号、系统指纹、SELinux 状态；漏洞利用方式固定显示 `CVE-2026-99235`；加载中显示 `检测中...`，失败显示 `未获取到`。
 
 ### 一键越狱
-1. 检查 Shizuku 授权与后端 UID；必要时将内置 `railgun`、`ksud`、`ksud_bind`、`System.map`、`chain.sh`、`run.sh` 等资产部署到 `/data/local/tmp/ek99235`。
+1. 检查 Shizuku 授权与后端 UID；必要时将内置 `railgun`、`ksud_bind`、`ksud_from_manager.sh`、`System.map`、`chain.sh`、`run.sh` 等资产部署到 `/data/local/tmp/ek99235`。
+   - `ksud` 不再随安装包附带，而是从已安装的管理器目录 `lib/arm64/` 中选择最大的 `.so` 文件复制为 `ksud`，不依赖固定库文件名。
 2. 若 `kernelsu` 尚未加载，则通过 `run.sh` 启动 CVE-2026-99235 链并轮询 `run.log` / `chain.log` / `DONE`。
 3. 依次验证五项：
    - `/proc/modules` 含 `kernelsu`
@@ -166,8 +167,8 @@ id -u    # 必须是 2000
 D=/data/local/tmp/ek99235
 SRC=/sdcard/Download/DSH-Go/ek99235-pd2505
 mkdir -p "$D"
-cp "$SRC"/railgun "$SRC"/ksud "$SRC"/ksud_bind "$SRC"/System.map "$SRC"/chain.sh "$SRC"/run.sh "$SRC"/check_uhid.sh "$SRC"/profile-6.12.81.txt "$D"/
-chmod 755 "$D"/railgun "$D"/ksud "$D"/ksud_bind "$D"/*.sh
+cp "$SRC"/railgun "$SRC"/ksud_bind "$SRC"/ksud_from_manager.sh "$SRC"/System.map "$SRC"/chain.sh "$SRC"/run.sh "$SRC"/check_uhid.sh "$SRC"/profile-6.12.81.txt "$D"/
+chmod 755 "$D"/railgun "$D"/ksud_bind "$D"/ksud_from_manager.sh "$D"/*.sh
 sh "$D"/check_uhid.sh
 # 确认输出 SLIDE=0x... 后再执行：
 sh "$D"/run.sh

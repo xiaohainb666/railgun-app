@@ -499,15 +499,30 @@ class AppState extends ChangeNotifier {
       if (alreadyRooted) {
         _addLog('[INFO] 检测到 kernelsu 已加载，跳过 CVE-2026-99235 利用链，仅执行验证',
             level: LogLevel.info);
-        final ksudExists = await _shell.run('test -x $engineDir/ksud',
-            timeout: const Duration(seconds: 10));
-        if (!ksudExists.success) {
-          _addLog('[INFO] 部署 ksud 校验工具到 $engineDir...');
-          final prepared = await _shell.prepareEngine();
-          if (prepared['success'] != true) {
-            _addLog('[ERROR] 部署操作失败：${prepared['error'] ?? '未知错误'}',
-                level: LogLevel.error);
+        _addLog('[INFO] 部署运行文件到 $engineDir...');
+        final prepared = await _shell.prepareEngine();
+        if (prepared['success'] != true) {
+          _addLog('[ERROR] 部署操作失败：${prepared['error'] ?? '未知错误'}',
+              level: LogLevel.error);
+        } else {
+          final managerPackage = manager?.package ?? 'com.sukisu.nova';
+          _addLog('[INFO] 从已安装管理器获取 ksud：$managerPackage');
+          final ksudResult = await _shell.run(
+            "if [ -x /system/bin/su ]; then "
+            "/system/bin/su -c \"sh $engineDir/ksud_from_manager.sh '$managerPackage' $engineDir/ksud\"; "
+            "else sh $engineDir/ksud_from_manager.sh '$managerPackage' $engineDir/ksud; fi",
+            timeout: const Duration(seconds: 20),
+          );
+          if (ksudResult.stdout.trim().isNotEmpty) {
+            _addLog('[INFO] ksud 获取输出：${compactText(ksudResult.stdout, max: 400)}',
+                level: LogLevel.info);
           }
+          _addLog(
+            ksudResult.success
+                ? '[OK] ksud 已从管理器获取'
+                : '[ERROR] ksud 获取失败：${ksudResult.error ?? ksudResult.stderr.trim()}',
+            level: ksudResult.success ? LogLevel.success : LogLevel.error,
+          );
         }
       } else {
         _addLog('[INFO] 部署 railgun 运行文件到 $engineDir...');

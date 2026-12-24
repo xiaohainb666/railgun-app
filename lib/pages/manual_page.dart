@@ -95,7 +95,7 @@ class ManualPage extends StatelessWidget {
                 '漏洞编号为 CVE-2026-99235。它利用 tracefs hist 触发器的 field_var_hist 生命周期问题，把释放后的对象重占为伪造的 trace_event_file，从而通过 tracepoint 静态调用完成一次受控的 8 字节内核写入；随后写入伪造 cred，并借助 ksud 以 late-load 方式加载 kernelsu 模块。',
               ),
               _Bullet(
-                '点击首页“一键越狱”后，应用会先检查 Shizuku 授权与后端身份，然后把内置的 railgun、ksud、ksud_bind、System.map、chain.sh、run.sh 等运行文件部署到 /data/local/tmp/ek99235。',
+                '点击首页“一键越狱”后，应用会先检查 Shizuku 授权与后端身份，然后把内置的 railgun、ksud_bind、System.map、chain.sh、run.sh 等运行文件部署到 /data/local/tmp/ek99235。ksud 不再随包附带，改为从已安装管理器的安装目录 lib/arm64/ 下选择最大的 .so 文件获取，不再依赖固定库名。',
               ),
               _Bullet(
                 '应用以 shell 身份启动利用链并读取引擎与 chain 的实时日志；利用链完成后，会依次执行五项成功判定（见下一节）。',

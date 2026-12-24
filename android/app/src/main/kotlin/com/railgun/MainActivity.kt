@@ -41,8 +41,8 @@ class MainActivity : FlutterActivity() {
         /** engine asset name -> executable bit. */
         private val ENGINE_ASSETS = linkedMapOf(
             "railgun" to true,
-            "ksud" to true,
             "ksud_bind" to true,
+            "ksud_from_manager.sh" to true,
             "chain.sh" to true,
             "run.sh" to true,
             "check_uhid.sh" to true,

@@ -55,7 +55,7 @@
 | 文件 | 何时需要 | 本次情况 |
 |---|---|---|
 | `hooks_defend.ko`、`vr.ko` | 新固件更新了这两个厂商模块，要重新核对 PHLE 偏移或 vr/notifier/kprobe 门时 | **本次没有提供这两个 `.ko`**。当前 `PHLE_DATA_OFF=0x308` 和 `module_notify_list+0x40` 是参考同机型 99490 PD2505 适配资料、再用本机日志验证的 |
-| SukiSU Nova APK / 其他 KMI 的 `kernelsu.ko` | KMI 变化或当前 `ksud` 不可用时 | 本次已提供 SukiSU Nova v3.0.0-r1 APK；`ksud` 已提取进包，内嵌模块 KMI 为 `android16-6.12` |
+| SukiSU Nova APK / 其他 KMI 的 `kernelsu.ko` | KMI 变化或当前 `ksud` 不可用时 | 已安装 SukiSU Nova v3.0.0-r1；`ksud` 不再随包附带，运行时从已安装管理器的 `lib/arm64/` 取最大的 `.so`，其内嵌模块 KMI 为 `android16-6.12` |
 | 99490 PD2505 适配资料（`mlc727/CVE-2026-99490`） | 重新核对 vivo 防护门时参考 | 本次参考过，包内没有附带 |
 
 说明：`vr.ko`、`hooks_defend` 是设备运行时模块；本次只从 `/proc/modules` 确认它们存在，
@@ -167,9 +167,9 @@ CONFIG_CFI_CLANG=y
 ksud_bind ... ksud late-load --allow-shell --kmi android16-6.12 --package-name com.sukisu.nova
 ```
 
-当前附带的 `ksud` 来自 SukiSU Nova v3.0.0-r1，内嵌模块的 vermagic 是 `6.12.76-4k`，
-KMI 为 `android16-6.12`。新 kernel 如果仍是同一 KMI，旧 `ksud` 通常可以继续用；若 KMI
-或模块签名/保护策略变了，必须换用支持新 KMI 的 SukiSU Nova/ksud 及其内嵌 LKM，并修改
+当前 `ksud` 运行时从已安装管理器获取（如 SukiSU Nova v3.0.0-r1），其内嵌模块的 vermagic
+是 `6.12.76-4k`，KMI 为 `android16-6.12`。新 kernel 如果仍是同一 KMI，该 `ksud` 通常可以
+继续用；若 KMI 或模块签名/保护策略变了，必须换用支持新 KMI 的 SukiSU Nova/ksud 及其内嵌 LKM，并修改
 `run.sh`、`chain.sh` 里的 `KMI`（必要时改 `MGR`）。不要用强制加载去绕过 KMI 不匹配。
 
 新内核上先确认：
@@ -469,8 +469,8 @@ RUSTFLAGS='-C target-feature=+crt-static' \
 - 把新编译的 `railgun` 放到包的 `railgun`；
 - 把新 build 的 `System.map` 放到包内（替换旧表）；
 - 新建 `profile-<new-release>.txt`，把 7 个符号值和门/结构信息记入；
-- 如 KMI/管理器变化，更新 `ksud`、`KMI=`、`MGR=`；
-- 更新 `SHA256SUMS.txt`（至少覆盖 `railgun`、`ksud`、`ksud_bind`、`chain.sh`、`run.sh`、`check_uhid.sh`）；
+- 如 KMI/管理器变化，更新 `KMI=`、`MGR=`（`ksud` 会自动从已安装管理器获取）；
+- 更新 `SHA256SUMS.txt`（至少覆盖 `railgun`、`ksud_bind`、`ksud_from_manager.sh`、`chain.sh`、`run.sh`、`check_uhid.sh`）；
 - 建议先在独立目录（如 `out-new/`）保留旧包，成功后再替换手机上的包；不要覆盖仍处于
   `PARKING`（回收失败）的旧引擎所依赖的进程/文件。
 
@@ -484,7 +484,6 @@ RUSTFLAGS='-C target-feature=+crt-static' \
    mkdir -p /data/local/tmp/ek99235-new
    cp /sdcard/Download/DSH-Go/ek99235-pd2505-new/* /data/local/tmp/ek99235-new/
    chmod 755 /data/local/tmp/ek99235-new/railgun \
-              /data/local/tmp/ek99235-new/ksud \
               /data/local/tmp/ek99235-new/ksud_bind \
               /data/local/tmp/ek99235-new/*.sh
    ```

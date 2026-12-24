@@ -42,14 +42,14 @@ check_identity() {
 }
 
 prepare() {
-    for f in railgun ksud ksud_bind System.map chain.sh run.sh check_uhid.sh profile-6.12.81.txt; do
+    for f in railgun ksud_bind ksud_from_manager.sh System.map chain.sh run.sh check_uhid.sh profile-6.12.81.txt; do
         [ -f "$SRC/$f" ] || fail "missing $SRC/$f"
     done
     mkdir -p "$D" || fail "cannot create $D"
-    cp -f "$SRC/railgun" "$SRC/ksud" "$SRC/ksud_bind" "$SRC/System.map" \
+    cp -f "$SRC/railgun" "$SRC/ksud_bind" "$SRC/ksud_from_manager.sh" "$SRC/System.map" \
           "$SRC/chain.sh" "$SRC/run.sh" "$SRC/check_uhid.sh" \
           "$SRC/profile-6.12.81.txt" "$D/" || fail "copy failed"
-    chmod 755 "$D/railgun" "$D/ksud" "$D/ksud_bind" "$D/chain.sh" \
+    chmod 755 "$D/railgun" "$D/ksud_bind" "$D/ksud_from_manager.sh" "$D/chain.sh" \
               "$D/run.sh" "$D/check_uhid.sh" || fail "chmod failed"
     chmod 644 "$D/System.map" "$D/profile-6.12.81.txt" || fail "chmod failed"
 
@@ -140,7 +140,6 @@ verify() {
 
 run_chain() {
     [ -x "$D/railgun" ] || fail "engine not prepared; run 'sh $0 prepare' first"
-    [ -x "$D/ksud" ] || fail "ksud missing; run prepare first"
     D="$D" MGR="$MGR" KMI="$KMI" sh "$D/run.sh" || fail "run.sh launch failed"
 
     i=0

@@ -49,8 +49,11 @@ class _ShellResponder {
         '${doneOk ? 'ok' : ''}\n\n__RUN__\n$runLog\n\n__CHAIN__\n$chainLog',
       );
     }
-    if (command.startsWith('if [ -x ')) {
+    if (command.contains('ksud debug info')) {
       return _ok('lkm: true\nruntime_mode: late-load\n');
+    }
+    if (command.contains('ksud_from_manager.sh')) {
+      return _ok('ksud=/data/local/tmp/ek99235/ksud source=/data/app/test/lib/arm64/libmanager.so size=123\n');
     }
     if (command.contains('monkey -p ')) {
       return _ok('monkey done\n');
@@ -70,9 +73,6 @@ class _ShellResponder {
       return doneOk ? _ok('ok\n') : _missing();
     }
     if (command == 'rm -rf /data/local/tmp/ek99235') {
-      return _ok('');
-    }
-    if (command == 'test -x /data/local/tmp/ek99235/ksud') {
       return _ok('');
     }
     return _ok('');
@@ -256,6 +256,10 @@ void main() {
     expect(entry.logs.any((l) => l.message.contains('使用上次成功验证缓存')), isTrue);
     expect(entry.logs.any((l) => l.message.contains('跳过 CVE-2026-99235 利用链')), isTrue);
     expect(harness.shell.commands.any((c) => c.contains('run.sh')), isFalse);
+    expect(
+      harness.shell.commands.any((c) => c.contains('ksud_from_manager.sh')),
+      isTrue,
+    );
     expect(harness.shell.commands.any((c) => c == 'rm -rf /data/local/tmp/ek99235'), isTrue);
   });
 
