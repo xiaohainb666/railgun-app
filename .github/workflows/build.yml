@@ -136,7 +136,10 @@ jobs:
             echo "- 构建提交：\`${GITHUB_SHA:0:8}\`"
             echo "- APK SHA256：\`$sha\`"
           } >> release-notes.md
+          mkdir -p release-assets
+          asset="release-assets/railgun-${GITHUB_REF_NAME#v}-arm64.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$asset"
           gh release create "$GITHUB_REF_NAME" \
-            "build/app/outputs/flutter-apk/app-release.apk#railgun-${GITHUB_REF_NAME#v}-arm64.apk" \
+            "$asset" \
             --title "Railgun ${GITHUB_REF_NAME}" \
             --notes-file release-notes.md
