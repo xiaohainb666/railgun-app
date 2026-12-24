@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    # Build only when app/build inputs change. README, CHANGELOG, docs/,
+    # .gitignore, LICENSE and workflow edits alone do not trigger a build.
+    # Use workflow_dispatch to test a workflow change; pushing a v* tag is
+    # an explicit release action and always builds the APK.
     paths:
       - "lib/**"
       - "test/**"
@@ -12,7 +16,6 @@ on:
       - "pubspec.yaml"
       - "pubspec.lock"
       - "analysis_options.yaml"
-      - ".github/workflows/build.yml"
   workflow_dispatch:
 
 permissions:
