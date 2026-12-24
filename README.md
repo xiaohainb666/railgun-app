@@ -100,7 +100,7 @@ flutter test
 flutter build apk --release --target-platform android-arm64
 ```
 
-- 发布 APK：`build/app/outputs/flutter-apk/app-release.apk`（arm64-v8a，25.3 MB）。
+- 发布 APK：`build/app/outputs/flutter-apk/app-release.apk`（arm64-v8a，约 19.7 MB；1.0.1 已移除随包的 `ksud`）。
 - release 签名读取 `android/key.properties`（其中 `storeFile=key/railgun-release.jks`，相对于 `android/`）。签名材料不随仓库分发；没有这些文件时 release 构建不会签名，debug 构建不受影响。
 - ABI 在 `android/app/build.gradle.kts` 固定为 `arm64-v8a`；在 8 GB 内存的构建机上 Gradle 堆设为 `-Xmx3G`（`android/gradle.properties`）。
 - R8 与资源压缩保持关闭（`isMinifyEnabled=false`、`isShrinkResources=false`），保证 `MainActivity` 通过反射调用 Shizuku 私有方法 `newProcess` 的行为与已验证的 debug 版一致；`proguard-rules.pro` 已保留相应 keep 规则。
@@ -113,9 +113,10 @@ flutter build apk --debug --target-platform android-arm64
 
 ## 验证状态
 
-- `flutter analyze`：无问题（ran in 9.1s）。
+- `flutter analyze`：无问题（CI 中 ran in 7.4s）。
 - `flutter test`：9 项测试全部通过，覆盖模型、格式化、历史 JSON 序列化，以及使用模拟 MethodChannel 的一键越狱编排（全新链成功、已 root 使用缓存、失败时不后处理）。
-- `flutter build apk --release --target-platform android-arm64`：成功，`app-release.apk` 25.3 MB；arm64-v8a；含 AOT 库 `lib/arm64-v8a/libapp.so`、`lib/arm64-v8a/libflutter.so` 与 8 个 engine 资产；`ShizukuProvider`、authority `com.railgun.shizuku` 与 `INTERACT_ACROSS_USERS_FULL` 均保留；无 `kernel_blob.bin`。
+- `flutter build apk --release --target-platform android-arm64`：成功，`app-release.apk` 约 19.7 MB；arm64-v8a；含 AOT 库 `lib/arm64-v8a/libapp.so`、`lib/arm64-v8a/libflutter.so` 与 8 个 engine 资产（不含 `ksud`）；`ShizukuProvider`、authority `com.railgun.shizuku` 与 `INTERACT_ACROSS_USERS_FULL` 均保留；无 `kernel_blob.bin`。
+- 1.0.1 的 GitHub Actions 验证：[Build APK #51682537528](https://github.com/xiaohainb666/railgun-app/actions/runs/51682537528)。
 - 签名验证：`apksigner verify` 通过（APK Signature Scheme v2；v1 未启用）；签名证书 `CN=Railgun, OU=Personal, O=Railgun, L=Local, ST=Local, C=CN`，证书 SHA-256 `d9bdfe1305726d9f58cf81eb7eca52dfc70f39a309c1f79aa449fccd6137426b`，与 debug 版签名不同。
 - 真机：用户已在手机上验证 debug 版功能正常；release 版尚未在真机上安装验证。
 
