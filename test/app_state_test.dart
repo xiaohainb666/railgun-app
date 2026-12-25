@@ -263,6 +263,27 @@ void main() {
     expect(harness.shell.commands.any((c) => c == 'rm -rf /data/local/tmp/ek99235'), isTrue);
   });
 
+  test('auto-open manager defaults to enabled', () async {
+    final harness = _Harness(
+      initiallyRooted: false,
+      doneOk: true,
+      prefs: <String, Object?>{
+        'cleanup_after_success': true,
+      },
+    );
+    harness.install();
+    addTearDown(harness.dispose);
+
+    final state = AppState();
+    await state.initialize();
+    expect(state.openManagerAfterSuccess, isTrue);
+
+    await state.startJailbreak();
+
+    expect(state.history.single.success, isTrue);
+    expect(harness.shell.commands.any((c) => c.contains('monkey -p ')), isTrue);
+  });
+
   test('failed verification skips cleanup and auto-open and records failure', () async {
     final harness = _Harness(initiallyRooted: true, doneOk: false);
     harness.install();

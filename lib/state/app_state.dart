@@ -36,7 +36,7 @@ class AppState extends ChangeNotifier {
   List<ManagerInfo> managers = [];
   ManagerInfo? selectedManager;
   bool cleanupAfterSuccess = true;
-  bool openManagerAfterSuccess = false;
+  bool openManagerAfterSuccess = true;
   bool jailbreaking = false;
   bool initialized = false;
 
@@ -68,7 +68,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> _loadPrefs() async {
     cleanupAfterSuccess = await _prefs.getBool(_cleanupPrefsKey, fallback: true);
-    openManagerAfterSuccess = await _prefs.getBool(_openManagerPrefsKey, fallback: false);
+    openManagerAfterSuccess = await _prefs.getBool(_openManagerPrefsKey, fallback: true);
     _savedManagerPackage = await _prefs.getString(_managerPrefsKey);
     _lastDoneOk = await _prefs.getBool(_lastDonePrefsKey, fallback: false);
     final rawHistory = await _prefs.getString(_historyPrefsKey);

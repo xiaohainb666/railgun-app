@@ -154,7 +154,7 @@ class ManualPage extends StatelessWidget {
                 '越狱后清理临时目录：默认开启。判定成功后执行 rm -rf /data/local/tmp/ek99235，删除本次部署的运行文件；清理结果会写入实时日志。',
               ),
               _Bullet(
-                '越狱后自动打开管理器：默认关闭。判定成功后通过 shell 执行 monkey -p <目标管理器包名> 1 启动当前 ROOT 管理器；目标包名来自首页“ROOT管理器”行的选择或自动识别（如 SukiSU Nova 对应 com.sukisu.nova）。启动结果会写入实时日志。',
+                '越狱后自动打开管理器：默认开启。判定成功后通过 shell 执行 monkey -p <目标管理器包名> 1 启动当前 ROOT 管理器；目标包名来自首页“ROOT管理器”行的选择或自动识别（如 SukiSU Nova 对应 com.sukisu.nova）。启动结果会写入实时日志。',
               ),
               _Bullet(
                 '点击整行或右侧开关都可以切换；状态会持久化保存。两个动作都只在越狱判定成功后执行；失败时日志会明确记录已跳过。',
