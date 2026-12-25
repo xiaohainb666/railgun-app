@@ -113,10 +113,10 @@ flutter build apk --debug --target-platform android-arm64
 
 ## 验证状态
 
-- `flutter analyze`：无问题（CI 中 ran in 7.4s）。
-- `flutter test`：9 项测试全部通过，覆盖模型、格式化、历史 JSON 序列化，以及使用模拟 MethodChannel 的一键越狱编排（全新链成功、已 root 使用缓存、失败时不后处理）。
+- `flutter analyze`：无问题（CI 中 ran in 6.4s）。
+- `flutter test`：10 项测试全部通过，覆盖模型、格式化、历史 JSON 序列化，以及使用模拟 MethodChannel 的一键越狱编排（全新链成功、已 root 使用缓存、失败时不后处理、自动打开管理器默认开启）。
 - `flutter build apk --release --target-platform android-arm64`：成功，`app-release.apk` 约 19.7 MB；arm64-v8a；含 AOT 库 `lib/arm64-v8a/libapp.so`、`lib/arm64-v8a/libflutter.so` 与 8 个 engine 资产（不含 `ksud`）；`ShizukuProvider`、authority `com.railgun.shizuku` 与 `INTERACT_ACROSS_USERS_FULL` 均保留；无 `kernel_blob.bin`。
-- 1.0.1 的 GitHub Actions 验证：[Build APK #51682537528](https://github.com/xiaohainb666/railgun-app/actions/runs/51682537528)。
+- 1.0.1 的 GitHub Actions 验证：[Build APK #51691475605](https://github.com/xiaohainb666/railgun-app/actions/runs/51691475605)。
 - 签名验证：`apksigner verify` 通过（APK Signature Scheme v2；v1 未启用）；签名证书 `CN=Railgun, OU=Personal, O=Railgun, L=Local, ST=Local, C=CN`，证书 SHA-256 `d9bdfe1305726d9f58cf81eb7eca52dfc70f39a309c1f79aa449fccd6137426b`，与 debug 版签名不同。
 - 真机：用户已在手机上验证 debug 版功能正常；release 版尚未在真机上安装验证。
 
