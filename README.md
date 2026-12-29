@@ -117,7 +117,7 @@ flutter test
 flutter build apk --release --target-platform android-arm64
 ```
 
-- 发布 APK：`build/app/outputs/flutter-apk/app-release.apk`（arm64-v8a；1.0.1 约 19.7 MB，1.1.0 起随包三套 System.map，体积以 CI 产物为准）。
+- 发布 APK：`build/app/outputs/flutter-apk/app-release.apk`（arm64-v8a；1.0.1 约 19.7 MB，1.1.0 约 22.2 MB）。
 - release 签名读取 `android/key.properties`（其中 `storeFile=key/railgun-release.jks`，相对于 `android/`）。签名材料不随仓库分发；没有这些文件时 release 构建不会签名，debug 构建不受影响。
 - ABI 在 `android/app/build.gradle.kts` 固定为 `arm64-v8a`；在 8 GB 内存的构建机上 Gradle 堆设为 `-Xmx3G`（`android/gradle.properties`）。
 - R8 与资源压缩保持关闭（`isMinifyEnabled=false`、`isShrinkResources=false`），保证 `MainActivity` 通过反射调用 Shizuku 私有方法 `newProcess` 的行为与已验证的 debug 版一致；`proguard-rules.pro` 已保留相应 keep 规则。
@@ -132,7 +132,7 @@ flutter build apk --debug --target-platform android-arm64
 
 - 1.0.1：`flutter analyze` 无问题；`flutter test` 10 项全部通过；`flutter build apk --release --target-platform android-arm64` 成功（约 19.7 MB，含 8 个 engine 资产，不含 `ksud`）。
 - 1.0.1 的 GitHub Actions 验证：[Build APK #51691475605](https://github.com/xiaohainb666/railgun-app/actions/runs/51691475605)。
-- 1.1.0（本次改动）：按用户要求未在本地运行 Flutter/Android 工具链（analyze/test/build）；已完成引擎资产哈希比对、脚本 `sh -n` 语法检查、资产清单与文档一致性检查。新增 `test/engine_assets_test.dart`（2 项），测试总数为 12 项，构建与测试留给 GitHub Actions。1.1.0 将包含 12 个 engine 资产（6 个运行文件 + 3 个 profile + 3 个 map）。
+- 1.1.0：GitHub Actions 构建成功（[Build APK #52517412230](https://github.com/xiaohainb666/railgun-app/actions/runs/52517412230)）；`flutter analyze` 无问题，`flutter test` 12 项通过；release APK 约 22.2 MB，含 12 个 engine 资产（6 个运行文件 + 3 个 profile + 3 个 map）；已发布 [v1.1.0](https://github.com/xiaohainb666/railgun-app/releases/tag/v1.1.0)。
 - 签名验证（1.0.1）：`apksigner verify` 通过（APK Signature Scheme v2；v1 未启用）；签名证书 `CN=Railgun, OU=Personal, O=Railgun, L=Local, ST=Local, C=CN`，证书 SHA-256 `d9bdfe1305726d9f58cf81eb7eca52dfc70f39a309c1f79aa449fccd6137426b`，与 debug 版签名不同。
 - 真机：用户已在手机上验证 debug 版功能正常；release 版尚未在真机上安装验证。
 
@@ -150,7 +150,7 @@ flutter build apk --debug --target-platform android-arm64
 
 ## 已知限制
 - 本机为 arm64 手机环境，release 所需的 x86_64 AOT 工具在 QEMU 下会崩溃，因此 release 改在远程 x86_64 沙箱构建；手机上的 debug 版通过 QEMU 包装的 x86_64 AOT 工具链构建。
-- release 版为控制反射风险关闭了 R8/资源压缩；1.0.1 约 19.7 MB，1.1.0 起加入三套 System.map，体积会明显增大（以 CI 产物为准）；debug 版约 90 MB。
+- release 版为控制反射风险关闭了 R8/资源压缩；1.0.1 约 19.7 MB，1.1.0 约 22.2 MB；debug 版约 90 MB。
 - 应用不改写 boot/system/vbmeta；CVE-2026-99235 得到的是临时 root，重启后失效。
 - 内置引擎按 `uname -r` 选择 `profiles/<release>.txt` 与 `maps/<release>.map`；当前随包 12.8（基线）、12.9（已真机验证）、13.2（离线适配，尚未真机运行）。其他内核 build 需按 [`docs/ADAPTING.md`](docs/ADAPTING.md) 补 profile 与 map；引擎二进制不需要重编译，但要让 App 自带新内核文件仍需重新打包 APK。
 - 支持的 ROOT 管理器包名清单固定；如需其他管理器需在 `MainActivity.kt` 的 `MANAGER_PACKAGES` 中添加。
