@@ -2,8 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Kernel releases shipped with the parameterized engine.  The app deploys the
-/// matching profiles/<release>.txt and maps/<release>.map next to railgun; the
-/// engine selects them by the running `uname -r`.
+/// matching `profiles/<release>.txt` and `maps/<release>.map` next to railgun;
+/// the engine selects them by the running `uname -r`.
 const List<String> _supportedReleases = [
   '6.12.81-android16-6-gc3e244f20fca-abogki576505657-4k',
   '6.12.81-android16-6-g84df9a467c3b-abogki592481371-4k',
