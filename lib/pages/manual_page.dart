@@ -95,7 +95,7 @@ class ManualPage extends StatelessWidget {
                 '漏洞编号为 CVE-2026-99235。它利用 tracefs hist 触发器的 field_var_hist 生命周期问题，把释放后的对象重占为伪造的 trace_event_file，从而通过 tracepoint 静态调用完成一次受控的 8 字节内核写入；随后写入伪造 cred，并借助 ksud 以 late-load 方式加载 kernelsu 模块。',
               ),
               _Bullet(
-                '点击首页“一键越狱”后，应用会先检查 Shizuku 授权与后端身份，然后把内置的 railgun、ksud_bind、System.map、chain.sh、run.sh 等运行文件部署到 /data/local/tmp/ek99235。ksud 不再随包附带，改为从已安装管理器的安装目录 lib/arm64/ 下选择最大的 .so 文件获取，不再依赖固定库名。',
+                '点击首页“一键越狱”后，应用会先检查 Shizuku 授权与后端身份，然后把内置的 railgun、ksud_bind、ksud_from_manager.sh、chain.sh、run.sh、check_uhid.sh，以及 profiles/、maps/ 下的三套内核文件部署到 /data/local/tmp/ek99235。ksud 不再随包附带，改为从已安装管理器的安装目录 lib/arm64/ 下选择最大的 .so 文件获取，不再依赖固定库名。',
               ),
               _Bullet(
                 '应用以 shell 身份启动利用链并读取引擎与 chain 的实时日志；利用链完成后，会依次执行五项成功判定（见下一节）。',
@@ -107,7 +107,7 @@ class ManualPage extends StatelessWidget {
                 '成功日志中可能出现 RECLAIM=ok：它表示 railgun 已恢复自身 cred、关闭 UHID 描述符并退出，KSU 继续提供 root。如果日志出现 PARKING，请勿 kill 该进程；重启可清除它。',
               ),
               _Paragraph(
-                '注意：当前内置引擎的符号和偏移只适配内核 6.12.81-android16-6-gc3e244f20fca-abogki576505657-4k（vivo PD2505）。更换内核 build 后不能直接使用，需要按源码包中的适配指南重新标定。',
+                '注意：内置引擎是传参版，按运行内核的完整 uname -r 选择 profiles/<release>.txt 与 maps/<release>.map。当前随包 12.8、12.9、13.2 三套：12.8 为基线，12.9 已真机验证，13.2 仍是离线适配。更换其他内核 build 后需按 docs/ADAPTING.md 补 profile 与 map；运行时可把新文件放到 /data/local/tmp/ek99235/profiles 与 maps（清理开关开启时成功后会被删除），要随应用分发则需重新打包。',
               ),
             ],
           ),
@@ -219,9 +219,9 @@ class ManualPage extends StatelessWidget {
               _Paragraph('日志出现 PARKING：', bold: true),
               _Bullet('表示 railgun 未能安全完成自动回收，仍持有伪造 cred。不要 kill 它；重启即可清除。成功时通常会看到 RECLAIM=ok。'),
               _Paragraph('设备重启、卡死或检测失败：', bold: true),
-              _Bullet('利用链可能触发内核 panic 或竞态失败。重启后先下拉刷新确认 Shizuku、设备信息与 SELinux 状态，再重新尝试。连续失败时检查内核 build 是否与内置引擎匹配。'),
+              _Bullet('利用链可能触发内核 panic 或竞态失败。重启后先下拉刷新确认 Shizuku、设备信息与 SELinux 状态，再重新尝试。连续失败时检查内核 build 是否在随包支持的 12.8 / 12.9 / 13.2 列表中，或 profiles/<release>.txt 与 maps/<release>.map 是否存在。'),
               _Paragraph('内核或系统更新后失效：', bold: true),
-              _Bullet('内置 railgun 的符号、KASLR 锚点和 BTF 偏移只对当前内核 build 有效。系统更新后必须按源码包中的适配指南重新标定；不要在不匹配的内核上运行旧引擎。'),
+              _Bullet('内置引擎为传参版：按 uname -r 自动选择 profiles/<release>.txt 与 maps/<release>.map。系统更新后若 release 不在随包列表，需要按 docs/ADAPTING.md 补 profile 与 map；不要在不匹配的内核上强行运行。'),
             ],
           ),
           const SizedBox(height: 12),

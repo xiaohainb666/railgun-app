@@ -11,7 +11,13 @@ KS=$D/ksud
 exec >>"$LOG" 2>&1
 
 say() { echo "$*"; }
-say "=== chain $(date) uid=$(id -u 2>/dev/null) ==="
+RELEASE=${CVE99235_RELEASE:-$(uname -r)}
+SYSMAP=${CVE99235_SYSTEMMAP:-$D/maps/$RELEASE.map}
+if [ ! -f "$SYSMAP" ] && [ -f "$D/System.map" ]; then
+    SYSMAP="$D/System.map"
+    say "warning: using untagged $SYSMAP; verify it matches $RELEASE"
+fi
+say "=== chain $(date) uid=$(id -u 2>/dev/null) release=$RELEASE map=$SYSMAP ==="
 say "enforce=$(cat /sys/fs/selinux/enforce 2>/dev/null)"
 say "modules_before=$(grep -c '^kernelsu ' /proc/modules 2>/dev/null)"
 
@@ -45,8 +51,8 @@ if [ -z "$SLIDE" ]; then
     SLIDE=$(grep '^auto slide=' "$D/run.log" 2>/dev/null | tail -1 | sed 's/.*=//' | tr -d ' \r\n')
 fi
 say "slide=$SLIDE"
-if [ -z "$SLIDE" ] || [ ! -f "$D/System.map" ] || [ ! -x "$D/ksud_bind" ]; then
-    say "ERR missing slide/System.map/ksud_bind"
+if [ -z "$SLIDE" ] || [ ! -f "$SYSMAP" ] || [ ! -x "$D/ksud_bind" ]; then
+    say "ERR missing slide/System.map/ksud_bind (release=$RELEASE map=$SYSMAP)"
     echo fail > "$D/DONE"
     exit 10
 fi
@@ -57,7 +63,7 @@ if loaded; then
     say "kernelsu already loaded"
 else
     say "late-load start"
-    "$D/ksud_bind" "$D/System.map" "$SLIDE" "$D" "$D/ksud" \
+    "$D/ksud_bind" "$SYSMAP" "$SLIDE" "$D" "$D/ksud" \
         late-load --allow-shell --kmi "$KMI" --package-name "$MGR" &
     LP=$!
     i=0
@@ -66,6 +72,9 @@ else
         sleep 1
         i=$((i+1))
     done
+    if ! loaded; then
+        kill "$LP" 2>/dev/null
+    fi
     wait "$LP" 2>/dev/null
     say "late-load wait=${i}s loaded=$(loaded && echo 1 || echo 0)"
 fi

@@ -38,7 +38,7 @@ class MainActivity : FlutterActivity() {
             "com.sukisu.ultra" to "SukiSU Ultra",
         )
 
-        /** engine asset name -> executable bit. */
+        /** engine asset path (relative to assets/engine/) -> executable bit. */
         private val ENGINE_ASSETS = linkedMapOf(
             "railgun" to true,
             "ksud_bind" to true,
@@ -46,8 +46,19 @@ class MainActivity : FlutterActivity() {
             "chain.sh" to true,
             "run.sh" to true,
             "check_uhid.sh" to true,
-            "System.map" to false,
-            "profile-6.12.81.txt" to false,
+            "profiles/6.12.81-android16-6-gc3e244f20fca-abogki576505657-4k.txt" to false,
+            "profiles/6.12.81-android16-6-g84df9a467c3b-abogki592481371-4k.txt" to false,
+            "profiles/6.12.81-android16-6-g4b700b5a3cba-abogki597212385-4k.txt" to false,
+            "maps/6.12.81-android16-6-gc3e244f20fca-abogki576505657-4k.map" to false,
+            "maps/6.12.81-android16-6-g84df9a467c3b-abogki592481371-4k.map" to false,
+            "maps/6.12.81-android16-6-g4b700b5a3cba-abogki597212385-4k.map" to false,
+        )
+
+        /** Root-level files from pre-profile-v2 packages; they must not be reused. */
+        private val LEGACY_ENGINE_FILES = listOf(
+            "System.map",
+            "profile-6.12.81.txt",
+            "profile.txt",
         )
     }
 
@@ -523,12 +534,14 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun uploadAsset(name: String, executable: Boolean): String? {
+        val target = "$ENGINE_DIR/$name"
+        val parent = target.substringBeforeLast('/')
         val process = try {
             newShizukuProcess(
                 arrayOf(
                     "/system/bin/sh",
                     "-c",
-                    "mkdir -p $ENGINE_DIR && rm -f $ENGINE_DIR/$name && cat > $ENGINE_DIR/$name",
+                    "mkdir -p '$parent' && rm -f '$target' && cat > '$target'",
                 )
             )
         } catch (t: Throwable) {
@@ -579,13 +592,18 @@ class MainActivity : FlutterActivity() {
 
     private fun prepareEngine(): Map<String, Any?> {
         ensureShizukuAuthorized()?.let { return shellError(it) }
+        // 1.0.0/1.0.1 shipped a single root-level System.map and profile.  The
+        // profile-v2 engine only reads maps/<release>.map and profiles/<release>.txt;
+        // drop the old root copies so they cannot be mistaken for the current build.
+        val legacy = LEGACY_ENGINE_FILES.joinToString(" ") { "'$ENGINE_DIR/$it'" }
+        runShell("rm -f $legacy", 15_000L)
         for (name in ENGINE_ASSETS.keys) {
             uploadAsset(name, ENGINE_ASSETS[name] == true)?.let {
                 return shellError(it)
             }
         }
-        val exec = ENGINE_ASSETS.filterValues { it }.keys.joinToString(" ") { "$ENGINE_DIR/$it" }
-        val plain = ENGINE_ASSETS.filterValues { !it }.keys.joinToString(" ") { "$ENGINE_DIR/$it" }
+        val exec = ENGINE_ASSETS.filterValues { it }.keys.joinToString(" ") { "'$ENGINE_DIR/$it'" }
+        val plain = ENGINE_ASSETS.filterValues { !it }.keys.joinToString(" ") { "'$ENGINE_DIR/$it'" }
         val chmod = runShell("chmod 755 $exec; chmod 644 $plain", 15_000L)
         if (chmod["success"] != true) {
             return mapOf(

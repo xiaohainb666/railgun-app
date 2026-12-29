@@ -1,10 +1,12 @@
 # Railgun
 
-Railgun 是一个面向 **vivo PD2505 / iQOO 15、Android 17、内核 `6.12.81-android16-6-gc3e244f20fca-abogki576505657-4k`** 的 Material 3 极简 Flutter 应用，通过 Shizuku 启动内置的 CVE-2026-99235 临时 root 利用链，并对越狱结果做严格验证。
+Railgun 是一个面向 **vivo PD2505 / iQOO 15（Android 17）** 的 Material 3 极简 Flutter 应用，通过 Shizuku 启动来自 [`cve-2026-99235-vivo6.12`](https://github.com/xiaohainb666/cve-2026-99235-vivo6.12) 的 **传参版** CVE-2026-99235 临时 root 利用链，并对越狱结果做严格验证。
+
+内置引擎不再把某一内核 build 的地址编译死：它按运行中的 `uname -r` 精确选择 `profiles/<release>.txt` 与 `maps/<release>.map`。当前随包 12.8、12.9、13.2 三套 profile 与 System.map；换同代内核 build 只需补对应的 profile 与 map，引擎二进制不需要重编译（要让 App 自带新内核文件则需重新打包 APK）。
 
 - 包名：`com.railgun`
 - 应用名：`Railgun`
-- 版本：`1.0.1+2`
+- 版本：`1.1.0+3`
 - 图标：由用户提供的图片生成（48–192 px mipmap）
 - 平台：Android 7.0+，仅打包 `arm64-v8a`（目标设备）
 - 正式版签名：独立 release 密钥，证书 SHA-256 `d9bd…426b`（完整值见下文「签名」）
@@ -19,8 +21,9 @@ Railgun 是一个面向 **vivo PD2505 / iQOO 15、Android 17、内核 `6.12.81-a
 - **设备信息**：运行时读取内核版本、型号、系统指纹、SELinux 状态；漏洞利用方式固定显示 `CVE-2026-99235`；加载中显示 `检测中...`，失败显示 `未获取到`。
 
 ### 一键越狱
-1. 检查 Shizuku 授权与后端 UID；必要时将内置 `railgun`、`ksud_bind`、`ksud_from_manager.sh`、`System.map`、`chain.sh`、`run.sh` 等资产部署到 `/data/local/tmp/ek99235`。
+1. 检查 Shizuku 授权与后端 UID；必要时将内置 `railgun`、`ksud_bind`、`ksud_from_manager.sh`、`chain.sh`、`run.sh`、`check_uhid.sh`，以及 `profiles/`、`maps/` 下三套内核文件部署到 `/data/local/tmp/ek99235`。
    - `ksud` 不再随安装包附带，而是从已安装的管理器目录 `lib/arm64/` 中选择最大的 `.so` 文件复制为 `ksud`，不依赖固定库文件名。
+   - 1.0.0/1.0.1 遗留的根目录 `System.map`、`profile-6.12.81.txt`、`profile.txt` 会在部署时删除，避免旧单档文件被误用。
 2. 若 `kernelsu` 尚未加载，则通过 `run.sh` 启动 CVE-2026-99235 链并轮询 `run.log` / `chain.log` / `DONE`。
 3. 依次验证五项：
    - `/proc/modules` 含 `kernelsu`
@@ -31,6 +34,12 @@ Railgun 是一个面向 **vivo PD2505 / iQOO 15、Android 17、内核 `6.12.81-a
 4. 成功时写入日志 `[SUCCESS] 越狱成功`、保存历史，并按拓展功能开关执行清理 / 自动打开管理器；失败时不执行这两个动作，并记录原因。
 
 已处于 root 状态时不再跑漏洞链，只做验证；若临时目录被清理，会使用本应用上次成功验证的 DONE 缓存（日志中明确标注）。
+
+### 传参版引擎
+- `railgun` 按完整 `uname -r` 精确选择 profile：先看显式 `CVE99235_PROFILE`，再看 `$D/profiles/<release>.txt`，最后才回退到编译进二进制的 12.8 / 12.9 profile（13.2 没有内置兜底，必须使用 `profiles/` 文件）；未知或无法读取的 release 在写内核前 `exit 78`。
+- `run.sh` 按同一个 `uname -r` 选择 `$D/maps/<release>.map` 并通过 `CVE99235_SYSTEMMAP` 传给 `chain.sh`；`CVE99235_PROFILE_DIR`、`CVE99235_SYSTEMMAP` 可显式覆盖查找路径。
+- 当前随包三套：12.8（基线）、12.9（已真机验证）、13.2（离线适配，尚未真机运行）。完整 84 键 profile 与对应 System.map 都在 `assets/engine/profiles/`、`assets/engine/maps/`。
+- 换内核 build 不需要重编译引擎：用引擎仓库的 `tools/gen_profile.py` 生成新 profile，并放入匹配的 `maps/<release>.map`，再按 [`docs/ADAPTING.md`](docs/ADAPTING.md) 做人工复核。运行时可把新文件放到 `/data/local/tmp/ek99235/profiles` 与 `maps`（注意“越狱后清理临时目录”开启时会删除）；要随 App 分发则需把文件加入 `assets/engine/profiles/` 与 `assets/engine/maps/` 后重新构建。
 
 ### 拓展功能
 - 越狱后清理临时目录：默认开启，执行 `rm -rf /data/local/tmp/ek99235`。
@@ -67,7 +76,15 @@ lib/
 android/app/src/main/kotlin/com/railgun/MainActivity.kt
   com.railgun.MainActivity      Shizuku 状态/授权、设备信息、Shell 桥、管理器、
                                 原生 SharedPreferences 和资产部署
+assets/engine/
+  railgun / ksud_bind / ksud_from_manager.sh / *.sh
+                                传参版运行资产
+  profiles/<release>.txt        三套 84 键 profile（12.8 / 12.9 / 13.2）
+  maps/<release>.map            三套匹配的 System.map
 ```
+
+`MainActivity` 按 `ENGINE_ASSETS` 的相对路径逐个上传，子目录用 `mkdir -p` 创建；`pubspec.yaml`
+同时列出 `assets/engine/`、`assets/engine/profiles/`、`assets/engine/maps/`（Flutter 不会递归打包子目录）。
 
 ### 原生通道
 | Channel | 方法 |
@@ -100,7 +117,7 @@ flutter test
 flutter build apk --release --target-platform android-arm64
 ```
 
-- 发布 APK：`build/app/outputs/flutter-apk/app-release.apk`（arm64-v8a，约 19.7 MB；1.0.1 已移除随包的 `ksud`）。
+- 发布 APK：`build/app/outputs/flutter-apk/app-release.apk`（arm64-v8a；1.0.1 约 19.7 MB，1.1.0 起随包三套 System.map，体积以 CI 产物为准）。
 - release 签名读取 `android/key.properties`（其中 `storeFile=key/railgun-release.jks`，相对于 `android/`）。签名材料不随仓库分发；没有这些文件时 release 构建不会签名，debug 构建不受影响。
 - ABI 在 `android/app/build.gradle.kts` 固定为 `arm64-v8a`；在 8 GB 内存的构建机上 Gradle 堆设为 `-Xmx3G`（`android/gradle.properties`）。
 - R8 与资源压缩保持关闭（`isMinifyEnabled=false`、`isShrinkResources=false`），保证 `MainActivity` 通过反射调用 Shizuku 私有方法 `newProcess` 的行为与已验证的 debug 版一致；`proguard-rules.pro` 已保留相应 keep 规则。
@@ -113,18 +130,17 @@ flutter build apk --debug --target-platform android-arm64
 
 ## 验证状态
 
-- `flutter analyze`：无问题（CI 中 ran in 6.4s）。
-- `flutter test`：10 项测试全部通过，覆盖模型、格式化、历史 JSON 序列化，以及使用模拟 MethodChannel 的一键越狱编排（全新链成功、已 root 使用缓存、失败时不后处理、自动打开管理器默认开启）。
-- `flutter build apk --release --target-platform android-arm64`：成功，`app-release.apk` 约 19.7 MB；arm64-v8a；含 AOT 库 `lib/arm64-v8a/libapp.so`、`lib/arm64-v8a/libflutter.so` 与 8 个 engine 资产（不含 `ksud`）；`ShizukuProvider`、authority `com.railgun.shizuku` 与 `INTERACT_ACROSS_USERS_FULL` 均保留；无 `kernel_blob.bin`。
+- 1.0.1：`flutter analyze` 无问题；`flutter test` 10 项全部通过；`flutter build apk --release --target-platform android-arm64` 成功（约 19.7 MB，含 8 个 engine 资产，不含 `ksud`）。
 - 1.0.1 的 GitHub Actions 验证：[Build APK #51691475605](https://github.com/xiaohainb666/railgun-app/actions/runs/51691475605)。
-- 签名验证：`apksigner verify` 通过（APK Signature Scheme v2；v1 未启用）；签名证书 `CN=Railgun, OU=Personal, O=Railgun, L=Local, ST=Local, C=CN`，证书 SHA-256 `d9bdfe1305726d9f58cf81eb7eca52dfc70f39a309c1f79aa449fccd6137426b`，与 debug 版签名不同。
+- 1.1.0（本次改动）：按用户要求未在本地运行 Flutter/Android 工具链（analyze/test/build）；已完成引擎资产哈希比对、脚本 `sh -n` 语法检查、资产清单与文档一致性检查。新增 `test/engine_assets_test.dart`（2 项），测试总数为 12 项，构建与测试留给 GitHub Actions。1.1.0 将包含 12 个 engine 资产（6 个运行文件 + 3 个 profile + 3 个 map）。
+- 签名验证（1.0.1）：`apksigner verify` 通过（APK Signature Scheme v2；v1 未启用）；签名证书 `CN=Railgun, OU=Personal, O=Railgun, L=Local, ST=Local, C=CN`，证书 SHA-256 `d9bdfe1305726d9f58cf81eb7eca52dfc70f39a309c1f79aa449fccd6137426b`，与 debug 版签名不同。
 - 真机：用户已在手机上验证 debug 版功能正常；release 版尚未在真机上安装验证。
 
 ## 安装
 
 本仓库只包含源码，不包含预编译 APK 和签名材料。请自行构建并用你的 release keystore 签名。
 
-**从 debug 版升级到 release 版**：两者签名不同，直接覆盖安装会报“签名不一致”。请先卸载 debug 版，再安装 release 版。卸载 debug 版会清掉应用内的历史记录与拓展开关（不影响聊天和引擎数据）；如需保留，请先截图或导出日志。安装时需允许“未知来源”。
+**从 debug 版升级到 release 版**：两者签名不同，直接覆盖安装会报“签名不一致”。请先卸载 debug 版，再安装 release 版。卸载 debug 版会清掉应用内的历史记录与拓展开关（不影响已安装的 ROOT 管理器和设备上的引擎文件）；如需保留，请先截图或导出日志。安装时需允许“未知来源”。
 
 ## 签名
 
@@ -134,9 +150,9 @@ flutter build apk --debug --target-platform android-arm64
 
 ## 已知限制
 - 本机为 arm64 手机环境，release 所需的 x86_64 AOT 工具在 QEMU 下会崩溃，因此 release 改在远程 x86_64 沙箱构建；手机上的 debug 版通过 QEMU 包装的 x86_64 AOT 工具链构建。
-- release 版为控制反射风险关闭了 R8/资源压缩，体积约 25 MB；debug 版约 90 MB。
+- release 版为控制反射风险关闭了 R8/资源压缩；1.0.1 约 19.7 MB，1.1.0 起加入三套 System.map，体积会明显增大（以 CI 产物为准）；debug 版约 90 MB。
 - 应用不改写 boot/system/vbmeta；CVE-2026-99235 得到的是临时 root，重启后失效。
-- 内置引擎的符号/偏移只适配 `6.12.81-android16-6-gc3e244f20fca-abogki576505657-4k`；内核更新后需重新适配。
+- 内置引擎按 `uname -r` 选择 `profiles/<release>.txt` 与 `maps/<release>.map`；当前随包 12.8（基线）、12.9（已真机验证）、13.2（离线适配，尚未真机运行）。其他内核 build 需按 [`docs/ADAPTING.md`](docs/ADAPTING.md) 补 profile 与 map；引擎二进制不需要重编译，但要让 App 自带新内核文件仍需重新打包 APK。
 - 支持的 ROOT 管理器包名清单固定；如需其他管理器需在 `MainActivity.kt` 的 `MANAGER_PACKAGES` 中添加。
 - 设备上 Shizuku 需以 shell（UID 2000）身份运行；root 后端会被一键越狱拒绝。
 
@@ -146,8 +162,8 @@ flutter build apk --debug --target-platform android-arm64
 
 引擎文件已经在手机：
 
-- `/sdcard/Download/DSH-Go/ek99235-pd2505/`
-- `/sdcard/Download/DSH-Go/railgun-app/manual-root.sh`（同一份脚本也放在引擎目录）
+- `/sdcard/Download/DSH-Go/ek99235-pd2505/`（含 `profiles/` 与 `maps/`）
+- `/sdcard/Download/DSH-Go/railgun-app/manual-root.sh`
 
 进入 uid 2000 的 shell 后：
 
@@ -159,7 +175,7 @@ sh /sdcard/Download/DSH-Go/railgun-app/manual-root.sh prepare
 sh /sdcard/Download/DSH-Go/railgun-app/manual-root.sh run
 ```
 
-脚本只做：复制到 `/data/local/tmp/ek99235`、`chmod`、`check_uhid.sh`、`run.sh`、等待 `DONE`、检查 `RECLAIM=ok`/`PARKING`、五项验证。**它不会 kill PARKING 的 railgun，也不会自动执行 `rm -rf` 清理**；清理命令只在最后提示。如果预检没有 `SLIDE=0x`，或者日志出现 `PARKING`，先重启到干净状态再试，不要手动杀进程。
+脚本只做：复制到 `/data/local/tmp/ek99235`（同时清理旧的根目录单档文件）、`chmod`、`check_uhid.sh`、`run.sh`、等待 `DONE`、检查 `RECLAIM=ok`/`PARKING`、五项验证。**它不会 kill PARKING 的 railgun，也不会自动执行 `rm -rf` 清理**；清理命令只在最后提示。如果预检没有 `SLIDE=0x`，或者日志出现 `PARKING`，先重启到干净状态再试，不要手动杀进程。
 
 不用脚本的等价核心命令：
 
@@ -167,9 +183,12 @@ sh /sdcard/Download/DSH-Go/railgun-app/manual-root.sh run
 id -u    # 必须是 2000
 D=/data/local/tmp/ek99235
 SRC=/sdcard/Download/DSH-Go/ek99235-pd2505
-mkdir -p "$D"
-cp "$SRC"/railgun "$SRC"/ksud_bind "$SRC"/ksud_from_manager.sh "$SRC"/System.map "$SRC"/chain.sh "$SRC"/run.sh "$SRC"/check_uhid.sh "$SRC"/profile-6.12.81.txt "$D"/
+mkdir -p "$D" "$D/profiles" "$D/maps"
+cp "$SRC"/railgun "$SRC"/ksud_bind "$SRC"/ksud_from_manager.sh "$SRC"/chain.sh "$SRC"/run.sh "$SRC"/check_uhid.sh "$D"/
+cp "$SRC"/profiles/*.txt "$D/profiles/"
+cp "$SRC"/maps/*.map "$D/maps/"
 chmod 755 "$D"/railgun "$D"/ksud_bind "$D"/ksud_from_manager.sh "$D"/*.sh
+chmod 644 "$D"/profiles/*.txt "$D"/maps/*.map
 sh "$D"/check_uhid.sh
 # 确认输出 SLIDE=0x... 后再执行：
 sh "$D"/run.sh

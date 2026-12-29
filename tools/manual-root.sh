@@ -4,6 +4,8 @@
 #   adb shell
 #   or a terminal connected through Shizuku.
 #
+# The engine selects profiles/<release>.txt and maps/<release>.map by uname -r.
+#
 # Usage:
 #   sh manual-root.sh prepare   # copy assets + run read-only preflight
 #   sh manual-root.sh run       # run the chain and verify the five checks
@@ -18,7 +20,7 @@ SRC="${SRC:-/sdcard/Download/DSH-Go/ek99235-pd2505}"
 D="${D:-/data/local/tmp/ek99235}"
 MGR="${MGR:-com.sukisu.nova}"
 KMI="${KMI:-android16-6.12}"
-EXPECTED="${EXPECTED:-6.12.81-android16-6-gc3e244f20fca-abogki576505657-4k}"
+RELEASE="$(uname -r)"
 MODE="${1:-prepare}"
 
 fail() {
@@ -28,7 +30,6 @@ fail() {
 
 check_identity() {
     [ "$(id -u)" = "2000" ] || fail "must run as shell (uid 2000); current: $(id)"
-    [ "$(uname -r)" = "$EXPECTED" ] || fail "kernel mismatch: $(uname -r); expected $EXPECTED"
     if grep -q '^kernelsu ' /proc/modules 2>/dev/null; then
         echo "kernelsu is already loaded; skip the exploit chain."
         echo "Verify instead:"
@@ -42,16 +43,20 @@ check_identity() {
 }
 
 prepare() {
-    for f in railgun ksud_bind ksud_from_manager.sh System.map chain.sh run.sh check_uhid.sh profile-6.12.81.txt; do
+    [ -f "$SRC/profiles/$RELEASE.txt" ] || fail "no profile for $RELEASE in $SRC/profiles"
+    [ -f "$SRC/maps/$RELEASE.map" ] || fail "no System.map for $RELEASE in $SRC/maps"
+    for f in railgun ksud_bind ksud_from_manager.sh chain.sh run.sh check_uhid.sh; do
         [ -f "$SRC/$f" ] || fail "missing $SRC/$f"
     done
-    mkdir -p "$D" || fail "cannot create $D"
-    cp -f "$SRC/railgun" "$SRC/ksud_bind" "$SRC/ksud_from_manager.sh" "$SRC/System.map" \
-          "$SRC/chain.sh" "$SRC/run.sh" "$SRC/check_uhid.sh" \
-          "$SRC/profile-6.12.81.txt" "$D/" || fail "copy failed"
+    mkdir -p "$D" "$D/profiles" "$D/maps" || fail "cannot create $D"
+    rm -f "$D/System.map" "$D/profile-6.12.81.txt" "$D/profile.txt"
+    cp -f "$SRC/railgun" "$SRC/ksud_bind" "$SRC/ksud_from_manager.sh" \
+          "$SRC/chain.sh" "$SRC/run.sh" "$SRC/check_uhid.sh" "$D/" || fail "copy failed"
+    cp -f "$SRC"/profiles/*.txt "$D/profiles/" || fail "copy profiles failed"
+    cp -f "$SRC"/maps/*.map "$D/maps/" || fail "copy maps failed"
     chmod 755 "$D/railgun" "$D/ksud_bind" "$D/ksud_from_manager.sh" "$D/chain.sh" \
               "$D/run.sh" "$D/check_uhid.sh" || fail "chmod failed"
-    chmod 644 "$D/System.map" "$D/profile-6.12.81.txt" || fail "chmod failed"
+    chmod 644 "$D"/profiles/*.txt "$D"/maps/*.map || fail "chmod failed"
 
     echo "== check_uhid.sh =="
     echo "Note: this must be a clean boot; if you already tried the chain on this boot, reboot first."
